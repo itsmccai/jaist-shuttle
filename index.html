@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>JAIST Shuttle (Tsurugi Line)</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-sub: #eff6ff;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --text-sub: #64748b;
+      --border: #e2e8f0;
+      --holiday-red: #dc2626;
+      --holiday-bg: #fef2f2;
+      --holiday-border: #fecaca;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px 12px 40px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Top Status Bar */
+    .status-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px; font-size: 13px; color: var(--text-sub); }
+    .badge { padding: 3px 8px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
+    .badge-weekday { background: #e0e7ff; color: #3730a3; }
+    .badge-holiday { background: #fee2e2; color: #991b1b; }
+
+    /* Weekly Holiday Notice Card */
+    .weekly-notice {
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: white;
+    }
+    .weekly-notice.has-holiday {
+      background: var(--holiday-bg);
+      border-color: var(--holiday-border);
+      color: #991b1b;
+    }
+    .weekly-notice.no-holiday {
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .notice-icon { font-size: 16px; flex-shrink: 0; }
+    .notice-text strong { color: var(--holiday-red); font-weight: 700; }
+
+    /* Control Card */
+    .control-card { background: var(--card-bg); border-radius: 16px; padding: 14px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .dir-toggle { display: grid; grid-template-columns: 1fr 1fr; background: #f1f5f9; padding: 3px; border-radius: 12px; margin-bottom: 12px; }
+    .dir-toggle button { border: none; padding: 10px; font-size: 14px; font-weight: 600; border-radius: 9px; cursor: pointer; color: var(--text-sub); background: transparent; transition: all 0.2s; }
+    .dir-toggle button.active { background: white; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+
+    .station-select-group { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid var(--border); padding: 10px 14px; border-radius: 12px; }
+    .station-select-group label { font-size: 13px; font-weight: 600; color: var(--text-sub); }
+    .station-select-group select { border: none; background: transparent; font-size: 14px; font-weight: 600; color: var(--text); outline: none; text-align-last: right; max-width: 65%; }
+
+    /* Next Departure Card */
+    .next-card { background: linear-gradient(135deg, #1e40af, #3b82f6); color: white; border-radius: 16px; padding: 22px 20px; box-shadow: 0 8px 20px -4px rgba(37,99,235,0.35); text-align: center; }
+    .next-card .label { font-size: 13px; opacity: 0.85; margin-bottom: 4px; }
+    .next-card .countdown { font-size: 40px; font-weight: 800; letter-spacing: -0.5px; }
+    .next-card .departure-time { font-size: 14px; margin-top: 6px; opacity: 0.95; font-weight: 500; }
+
+    /* Upcoming Departures List */
+    .section-title { font-size: 15px; font-weight: 700; color: var(--text); display: flex; justify-content: space-between; align-items: center; margin: 4px 2px; }
+    .schedule-card { background: var(--card-bg); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; }
+    .bus-item { border-bottom: 1px solid var(--border); padding: 14px 16px; }
+    .bus-item:last-child { border-bottom: none; }
+    
+    .bus-summary { display: flex; justify-content: space-between; align-items: center; }
+    .bus-time-main { font-size: 20px; font-weight: 700; color: var(--text); }
+    .bus-station-name { font-size: 12px; color: var(--text-sub); margin-left: 6px; font-weight: 500; }
+    .bus-tag { font-size: 12px; font-weight: 600; color: var(--primary); background: var(--primary-sub); padding: 4px 9px; border-radius: 6px; }
+
+    /* Timeline Detail with English Station Names */
+    .timeline-detail { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 4px; font-size: 11px; }
+    .station-node { text-align: center; }
+    .station-node .jp-name { font-weight: 600; color: var(--text); line-height: 1.2; }
+    .station-node .en-name { color: var(--text-sub); font-size: 9.5px; margin-bottom: 3px; line-height: 1.1; }
+    .station-node .time { font-weight: 700; color: var(--text); font-size: 13px; }
+    .station-node.highlight .jp-name { color: var(--primary); }
+    .station-node.highlight .en-name { color: var(--primary); font-weight: 600; }
+    .station-node.highlight .time { color: var(--primary); font-size: 14px; }
+
+    .empty-state { padding: 36px 20px; text-align: center; color: var(--text-sub); font-size: 14px; }
+
+    /* Collapsible Full Timetable */
+    details { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; }
+    details summary { font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text); outline: none; }
+    .full-table-wrapper { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; text-align: center; }
+    th, td { padding: 8px 6px; border: 1px solid #f1f5f9; }
+    th { background: #f8fafc; color: var(--text-sub); font-weight: 600; }
+    th .th-jp { font-size: 11px; color: var(--text); font-weight: 700; }
+    th .th-en { font-size: 9px; color: var(--text-sub); font-weight: 500; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Top Status -->
+  <div class="status-bar">
+    <span id="currentDateStr">--</span>
+    <span id="dayTypeBadge" class="badge">--</span>
+  </div>
+
+  <!-- Weekly Notice -->
+  <div id="weeklyNotice" class="weekly-notice no-holiday">
+    <span class="notice-icon" id="noticeIcon">📅</span>
+    <span class="notice-text" id="noticeText">Checking holidays for this week...</span>
+  </div>
+
+  <!-- Controls -->
+  <div class="control-card">
+    <div class="dir-toggle">
+      <button id="btnToJaist" class="active" onclick="switchDirection('toJaist')">To JAIST</button>
+      <button id="btnToTsurugi" onclick="switchDirection('toTsurugi')">To 鶴来駅 (Tsurugi)</button>
+    </div>
+    
+    <div class="station-select-group">
+      <label for="stationSelect">Departure Station</label>
+      <select id="stationSelect" onchange="onStationChange()">
+        <!-- Dynamic options -->
+      </select>
+    </div>
+  </div>
+
+  <!-- Countdown Card -->
+  <div class="next-card">
+    <div class="label" id="nextCardLabel">Next bus arriving in</div>
+    <div class="countdown" id="countdown">--:--</div>
+    <div class="departure-time" id="departureInfo">Searching...</div>
+  </div>
+
+  <!-- Upcoming List -->
+  <div class="section-title">
+    <span>Remaining Departures</span>
+    <span style="font-size: 12px; font-weight: normal; color: var(--text-sub);">Past departures hidden</span>
+  </div>
+  <div class="schedule-card" id="upcomingList">
+    <!-- Dynamic cards -->
+  </div>
+
+  <!-- Full Timetable Drawer -->
+  <details>
+    <summary>View Full Timetable for Today</summary>
+    <div class="full-table-wrapper">
+      <table id="fullTimetable">
+        <!-- Dynamic table -->
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+// Japanese Public Holidays (Cabinet Office)
+const JAPAN_HOLIDAYS_MAP = {
+  // 2026
+  "2026-01-01": "元日",
+  "2026-01-12": "成人の日",
+  "2026-02-11": "建国記念の日",
+  "2026-02-23": "天皇誕生日",
+  "2026-03-20": "春分の日",
+  "2026-04-29": "昭和の日",
+  "2026-05-03": "憲法記念日",
+  "2026-05-04": "みどりの日",
+  "2026-05-05": "こどもの日",
+  "2026-05-06": "振替休日",
+  "2026-07-20": "海の日",
+  "2026-08-11": "山の日",
+  "2026-09-21": "敬老の日",
+  "2026-09-22": "国民の休日",
+  "2026-09-23": "秋分の日",
+  "2026-10-12": "スポーツの日",
+  "2026-11-03": "文化の日",
+  "2026-11-23": "勤労感謝の日",
+  // 2027
+  "2027-01-01": "元日",
+  "2027-01-11": "成人の日",
+  "2027-02-11": "建国記念の日",
+  "2027-02-23": "天皇誕生日",
+  "2027-03-21": "春分の日",
+  "2027-03-22": "振替休日",
+  "2027-04-29": "昭和の日",
+  "2027-05-03": "憲法記念日",
+  "2027-05-04": "みどりの日",
+  "2027-05-05": "こどもの日",
+  "2027-07-19": "海の日",
+  "2027-08-11": "山の日",
+  "2027-09-20": "敬老の日",
+  "2027-09-23": "秋分の日",
+  "2027-10-11": "スポーツの日",
+  "2027-11-03": "文化の日",
+  "2027-11-23": "勤労感謝の日"
+};
+
+// Route and Station Timetable with English Station Names
+const BUS_DATA = {
+  toJaist: {
+    stations: [
+      { jp: "鶴来駅", en: "Tsurugi Sta." },
+      { jp: "鶴来本町", en: "Tsurugi-honmachi" },
+      { jp: "本鶴来", en: "Hon-tsurugi" },
+      { jp: "岩本", en: "Iwamoto" },
+      { jp: "灯台笹", en: "Todashino" },
+      { jp: "宮竹", en: "Miyatake" },
+      { jp: "ハイテク前", en: "Haiteku-mae" },
+      { jp: "JAIST", en: "JAIST" }
+    ],
+    weekday: [
+      ["6:57", "6:59", "7:00", "7:03", "7:04", "7:05", "7:07", "7:10"],
+      ["7:37", "7:39", "7:40", "7:43", "7:44", "7:45", "7:47", "7:50"],
+      ["8:16", "8:18", "8:19", "8:22", "8:23", "8:24", "8:26", "8:28"],
+      ["8:38", "8:40", "8:41", "8:44", "8:45", "8:46", "8:48", "8:51"],
+      ["8:57", "8:59", "9:00", "9:03", "9:04", "9:05", "9:07", "9:10"],
+      ["9:38", "9:40", "9:41", "9:44", "9:45", "9:46", "9:48", "9:51"],
+      ["10:12", "10:14", "10:15", "10:18", "10:19", "10:20", "10:22", "10:25"],
+      ["11:22", "11:24", "11:25", "11:28", "11:29", "11:30", "11:32", "11:35"],
+      ["12:16", "12:18", "12:19", "12:22", "12:23", "12:24", "12:26", "12:29"],
+      ["12:58", "13:00", "13:01", "13:04", "13:05", "13:06", "13:08", "13:11"],
+      ["13:38", "13:40", "13:41", "13:44", "13:45", "13:46", "13:48", "13:51"],
+      ["14:35", "14:37", "14:38", "14:41", "14:42", "14:43", "14:45", "14:48"],
+      ["15:08", "15:10", "15:11", "15:14", "15:15", "15:16", "15:18", "15:21"],
+      ["15:45", "15:47", "15:48", "15:51", "15:52", "15:53", "15:55", "15:58"],
+      ["16:33", "16:35", "16:36", "16:39", "16:40", "16:41", "16:43", "16:46"],
+      ["17:10", "17:12", "17:13", "17:16", "17:17", "17:18", "17:20", "17:23"],
+      ["17:47", "17:49", "17:50", "17:53", "17:54", "17:55", "17:57", "18:00"],
+      ["18:47", "18:49", "18:50", "18:53", "18:54", "18:55", "18:57", "19:00"],
+      ["19:45", "19:47", "19:48", "19:51", "19:52", "19:53", "19:55", "19:58"],
+      ["20:27", "20:29", "20:30", "20:33", "20:34", "20:35", "20:37", "20:40"],
+      ["21:08", "21:10", "21:11", "21:14", "21:15", "21:16", "21:18", "21:21"]
+    ],
+    holiday: [
+      ["7:37", "7:39", "7:40", "7:43", "7:44", "7:45", "7:47", "7:50"],
+      ["8:16", "8:18", "8:19", "8:22", "8:23", "8:24", "8:26", "8:28"],
+      ["8:57", "8:59", "9:00", "9:03", "9:04", "9:05", "9:07", "9:10"],
+      ["9:38", "9:40", "9:41", "9:44", "9:45", "9:46", "9:48", "9:51"],
+      ["10:12", "10:14", "10:15", "10:18", "10:19", "10:20", "10:22", "10:25"],
+      ["11:22", "11:24", "11:25", "11:28", "11:29", "11:30", "11:32", "11:35"],
+      ["12:16", "12:18", "12:19", "12:22", "12:23", "12:24", "12:26", "12:29"],
+      ["12:58", "13:00", "13:01", "13:04", "13:05", "13:06", "13:08", "13:11"],
+      ["13:38", "13:40", "13:41", "13:44", "13:45", "13:46", "13:48", "13:51"],
+      ["14:35", "14:37", "14:38", "14:41", "14:42", "14:43", "14:45", "14:48"],
+      ["15:08", "15:10", "15:11", "15:14", "15:15", "15:16", "15:18", "15:21"],
+      ["15:45", "15:47", "15:48", "15:51", "15:52", "15:53", "15:55", "15:58"],
+      ["16:33", "16:35", "16:36", "16:39", "16:40", "16:41", "16:43", "16:46"],
+      ["17:10", "17:12", "17:13", "17:16", "17:17", "17:18", "17:20", "17:23"],
+      ["17:47", "17:49", "17:50", "17:53", "17:54", "17:55", "17:57", "18:00"],
+      ["18:47", "18:49", "18:50", "18:53", "18:54", "18:55", "18:57", "19:00"],
+      ["19:45", "19:47", "19:48", "19:51", "19:52", "19:53", "19:55", "19:58"],
+      ["20:27", "20:29", "20:30", "20:33", "20:34", "20:35", "20:37", "20:40"],
+      ["21:08", "21:10", "21:11", "21:14", "21:15", "21:16", "21:18", "21:21"]
+    ]
+  },
+  toTsurugi: {
+    stations: [
+      { jp: "JAIST", en: "JAIST" },
+      { jp: "ハイテク前", en: "Haiteku-mae" },
+      { jp: "宮竹", en: "Miyatake" },
+      { jp: "灯台笹", en: "Todashino" },
+      { jp: "岩本", en: "Iwamoto" },
+      { jp: "本鶴来", en: "Hon-tsurugi" },
+      { jp: "鶴来本町", en: "Tsurugi-honmachi" },
+      { jp: "鶴来駅", en: "Tsurugi Sta." }
+    ],
+    weekday: [
+      ["6:40", "6:41", "6:43", "6:44", "6:45", "6:48", "6:50", "6:53"],
+      ["7:20", "7:21", "7:23", "7:24", "7:25", "7:28", "7:30", "7:33"],
+      ["8:00", "8:01", "8:03", "8:04", "8:05", "8:08", "8:10", "8:13"],
+      ["8:42", "8:43", "8:45", "8:46", "8:47", "8:50", "8:52", "8:55"],
+      ["9:20", "9:21", "9:23", "9:24", "9:25", "9:28", "9:30", "9:33"],
+      ["9:55", "9:56", "9:58", "9:59", "10:00", "10:03", "10:05", "10:08"],
+      ["11:07", "11:08", "11:10", "11:11", "11:12", "11:15", "11:17", "11:20"],
+      ["12:01", "12:02", "12:04", "12:05", "12:06", "12:09", "12:11", "12:14"],
+      ["12:43", "12:44", "12:46", "12:47", "12:48", "12:51", "12:53", "12:56"],
+      ["13:22", "13:23", "13:25", "13:26", "13:27", "13:30", "13:32", "13:35"],
+      ["14:20", "14:21", "14:23", "14:24", "14:25", "14:28", "14:30", "14:33"],
+      ["14:53", "14:54", "14:56", "14:57", "14:58", "15:01", "15:03", "15:06"],
+      ["15:30", "15:31", "15:33", "15:34", "15:35", "15:38", "15:40", "15:43"],
+      ["16:16", "16:17", "16:19", "16:20", "16:21", "16:24", "16:26", "16:29"],
+      ["16:55", "16:56", "16:58", "16:59", "17:00", "17:03", "17:05", "17:08"],
+      ["17:32", "17:33", "17:35", "17:36", "17:37", "17:40", "17:42", "17:45"],
+      ["18:32", "18:33", "18:35", "18:36", "18:37", "18:40", "18:42", "18:45"],
+      ["19:30", "19:31", "19:33", "19:34", "19:35", "19:38", "19:40", "19:43"],
+      ["20:12", "20:13", "20:15", "20:16", "20:17", "20:20", "20:22", "20:25"],
+      ["20:50", "20:51", "20:53", "20:54", "20:55", "20:58", "21:00", "21:03"]
+    ],
+    holiday: [
+      ["7:20", "7:21", "7:23", "7:24", "7:25", "7:28", "7:30", "7:33"],
+      ["8:00", "8:01", "8:03", "8:04", "8:05", "8:08", "8:10", "8:13"],
+      ["8:42", "8:43", "8:45", "8:46", "8:47", "8:50", "8:52", "8:55"],
+      ["9:20", "9:21", "9:23", "9:24", "9:25", "9:28", "9:30", "9:33"],
+      ["9:55", "9:56", "9:58", "9:59", "10:00", "10:03", "10:05", "10:08"],
+      ["11:07", "11:08", "11:10", "11:11", "11:12", "11:15", "11:17", "11:20"],
+      ["12:01", "12:02", "12:04", "12:05", "12:06", "12:09", "12:11", "12:14"],
+      ["12:43", "12:44", "12:46", "12:47", "12:48", "12:51", "12:53", "12:56"],
+      ["13:22", "13:23", "13:25", "13:26", "13:27", "13:30", "13:32", "13:35"],
+      ["14:20", "14:21", "14:23", "14:24", "14:25", "14:28", "14:30", "14:33"],
+      ["14:53", "14:54", "14:56", "14:57", "14:58", "15:01", "15:03", "15:06"],
+      ["15:30", "15:31", "15:33", "15:34", "15:35", "15:38", "15:40", "15:43"],
+      ["16:16", "16:17", "16:19", "16:20", "16:21", "16:24", "16:26", "16:29"],
+      ["16:55", "16:56", "16:58", "16:59", "17:00", "17:03", "17:05", "17:08"],
+      ["17:32", "17:33", "17:35", "17:36", "17:37", "17:40", "17:42", "17:45"],
+      ["18:32", "18:33", "18:35", "18:36", "18:37", "18:40", "18:42", "18:45"],
+      ["19:30", "19:31", "19:33", "19:34", "19:35", "19:38", "19:40", "19:43"],
+      ["20:12", "20:13", "20:15", "20:16", "20:17", "20:20", "20:22", "20:25"],
+      ["20:50", "20:51", "20:53", "20:54", "20:55", "20:58", "21:00", "21:03"]
+    ]
+  }
+};
+
+let currentDir = "toJaist";
+let selectedStationIndex = 0;
+
+function toMinutes(timeStr) {
+  if (!timeStr || timeStr === "―" || timeStr === "-") return -1;
+  const [h, m] = timeStr.trim().split(":").map(Number);
+  return h * 60 + m;
+}
+
+function formatDateKey(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const date = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${date}`;
+}
+
+function isHolidayDay(dateObj) {
+  const day = dateObj.getDay();
+  if (day === 0 || day === 6) return true;
+  return !!JAPAN_HOLIDAYS_MAP[formatDateKey(dateObj)];
+}
+
+function getWeekdayHolidaysOfCurrentWeek(now) {
+  const currentDay = now.getDay();
+  const distanceToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + distanceToMonday);
+
+  const dayNamesEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const list = [];
+
+  for (let i = 0; i < 5; i++) {
+    const targetDate = new Date(monday);
+    targetDate.setDate(monday.getDate() + i);
+    const key = formatDateKey(targetDate);
+    const holidayName = JAPAN_HOLIDAYS_MAP[key];
+    if (holidayName) {
+      list.push({
+        dayName: dayNamesEn[targetDate.getDay()],
+        dateStr: `${targetDate.getMonth() + 1}/${targetDate.getDate()}`,
+        name: holidayName
+      });
+    }
+  }
+  return list;
+}
+
+function updateWeeklyNotice(now) {
+  const noticeBox = document.getElementById("weeklyNotice");
+  const noticeIcon = document.getElementById("noticeIcon");
+  const noticeText = document.getElementById("noticeText");
+
+  const weekdayHolidays = getWeekdayHolidaysOfCurrentWeek(now);
+
+  if (weekdayHolidays.length === 0) {
+    noticeBox.className = "weekly-notice no-holiday";
+    noticeIcon.textContent = "ℹ️";
+    noticeText.innerHTML = "No holidays this Mon–Fri. All operating on <strong>Weekday Schedule</strong>.";
+  } else {
+    noticeBox.className = "weekly-notice has-holiday";
+    noticeIcon.textContent = "🚩";
+    const details = weekdayHolidays
+      .map(item => `<strong>${item.dayName} (${item.dateStr} ${item.name})</strong>`)
+      .join(", ");
+    noticeText.innerHTML = `Notice: Holiday this week: ${details}. Operating on <strong>Weekend/Holiday Schedule</strong>!`;
+  }
+}
+
+function updateStationsDropdown() {
+  const select = document.getElementById("stationSelect");
+  select.innerHTML = "";
+  const stations = BUS_DATA[currentDir].stations;
+  
+  stations.slice(0, -1).forEach((st, idx) => {
+    const opt = document.createElement("option");
+    opt.value = idx;
+    opt.textContent = `${st.jp} (${st.en})`;
+    select.appendChild(opt);
+  });
+
+  selectedStationIndex = 0;
+  select.value = 0;
+}
+
+function switchDirection(dir) {
+  currentDir = dir;
+  document.getElementById("btnToJaist").classList.toggle("active", dir === "toJaist");
+  document.getElementById("btnToTsurugi").classList.toggle("active", dir === "toTsurugi");
+  updateStationsDropdown();
+  renderApp();
+}
+
+function onStationChange() {
+  selectedStationIndex = parseInt(document.getElementById("stationSelect").value, 10);
+  renderApp();
+}
+
+function renderApp() {
+  const now = new Date();
+  const isHoliday = isHolidayDay(now);
+  const todayKey = formatDateKey(now);
+  const holidayNameToday = JAPAN_HOLIDAYS_MAP[todayKey];
+  
+  updateWeeklyNotice(now);
+
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const weekDaysEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  document.getElementById("currentDateStr").textContent = `${y}/${m}/${d} (${weekDaysEn[now.getDay()]})`;
+
+  const badgeEl = document.getElementById("dayTypeBadge");
+  if (holidayNameToday) {
+    badgeEl.textContent = `祝日 · ${holidayNameToday}`;
+  } else {
+    badgeEl.textContent = isHoliday ? "Weekend Schedule" : "Weekday Schedule";
+  }
+  badgeEl.className = `badge ${isHoliday ? "badge-holiday" : "badge-weekday"}`;
+
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const timetable = isHoliday ? BUS_DATA[currentDir].holiday : BUS_DATA[currentDir].weekday;
+  const stations = BUS_DATA[currentDir].stations;
+  const currentStation = stations[selectedStationIndex];
+
+  const upcomingRows = timetable.filter(row => {
+    const t = row[selectedStationIndex];
+    const mins = toMinutes(t);
+    return mins >= currentMinutes;
+  });
+
+  const countdownEl = document.getElementById("countdown");
+  const depInfoEl = document.getElementById("departureInfo");
+  const nextLabelEl = document.getElementById("nextCardLabel");
+
+  nextLabelEl.textContent = `From 【${currentStation.jp} (${currentStation.en})】 in`;
+
+  if (upcomingRows.length === 0) {
+    countdownEl.textContent = "Service Ended";
+    depInfoEl.textContent = "No more buses today. Please check tomorrow's schedule.";
+  } else {
+    const nextRow = upcomingRows[0];
+    const nextTimeStr = nextRow[selectedStationIndex];
+    const diff = toMinutes(nextTimeStr) - currentMinutes;
+
+    if (diff === 0) {
+      countdownEl.textContent = "Departing Now";
+    } else {
+      const h = Math.floor(diff / 60);
+      const mins = diff % 60;
+      countdownEl.textContent = h > 0 ? `${h}h ${mins}m` : `${mins} min`;
+    }
+    depInfoEl.textContent = `Departure: ${nextTimeStr} (Arrival: ~${nextRow[nextRow.length - 1]})`;
+  }
+
+  const listEl = document.getElementById("upcomingList");
+  listEl.innerHTML = "";
+
+  if (upcomingRows.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">All scheduled buses for today have departed.</div>`;
+  } else {
+    upcomingRows.forEach(row => {
+      const depTime = row[selectedStationIndex];
+      const diff = toMinutes(depTime) - currentMinutes;
+      const item = document.createElement("div");
+      item.className = "bus-item";
+
+      let detailNodes = "";
+      stations.forEach((st, sIdx) => {
+        const isHighlight = sIdx === selectedStationIndex;
+        detailNodes += `
+          <div class="station-node ${isHighlight ? 'highlight' : ''}">
+            <div class="jp-name">${st.jp}</div>
+            <div class="en-name">${st.en}</div>
+            <div class="time">${row[sIdx] || '-'}</div>
+          </div>
+        `;
+      });
+
+      item.innerHTML = `
+        <div class="bus-summary">
+          <div>
+            <span class="bus-time-main">${depTime}</span>
+            <span class="bus-station-name">Depart (${currentStation.en})</span>
+          </div>
+          <span class="bus-tag">${diff === 0 ? "Departing" : `in ${diff} min`}</span>
+        </div>
+        <div class="timeline-detail">
+          ${detailNodes}
+        </div>
+      `;
+      listEl.appendChild(item);
+    });
+  }
+
+  const fullTable = document.getElementById("fullTimetable");
+  let tableHeader = "<tr>" + stations.map(s => `
+    <th>
+      <div class="th-jp">${s.jp}</div>
+      <div class="th-en">${s.en}</div>
+    </th>
+  `).join("") + "</tr>";
+
+  let tableRows = timetable.map(row => {
+    return "<tr>" + row.map((cell, idx) => {
+      const isPick = idx === selectedStationIndex;
+      return `<td style="${isPick ? 'font-weight:bold;color:var(--primary);background:#eff6ff;' : ''}">${cell}</td>`;
+    }).join("") + "</tr>";
+  }).join("");
+  fullTable.innerHTML = tableHeader + tableRows;
+}
+
+updateStationsDropdown();
+renderApp();
+setInterval(renderApp, 15000);
+</script>
+
+</body>
+</html>
