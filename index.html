@@ -1,159 +1,186 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>JAIST Shuttle (Tsurugi Line)</title>
-  <style>
-    :root {
-      --primary: #2563eb;
-      --primary-sub: #eff6ff;
-      --bg: #f8fafc;
-      --card-bg: #ffffff;
-      --text: #0f172a;
-      --text-sub: #64748b;
-      --border: #e2e8f0;
-      --holiday-red: #dc2626;
-      --holiday-bg: #fef2f2;
-      --holiday-border: #fecaca;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px 12px 40px; display: flex; justify-content: center; }
-    .container { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2457ff">
+<title>JAIST Shuttle (Tsurugi Line)</title>
+<style>
+:root{
+  --jaist:#2457ff; --jaist-2:#4f8bff; --jaist-soft:#e8efff;
+  --tsurugi:#ef5a12; --tsurugi-2:#ff8a3d; --tsurugi-soft:#fff0e6;
+  --bg:#f3f4f7; --card:#fff; --text:#11131a; --sub:#6b7180; --faint:#a3a8b4; --line:#e6e8ee;
+  --red:#d92d3a; --red-soft:#fdecee;
+  --radius:20px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0d0f14; --card:#171a21; --text:#eef0f4; --sub:#9097a5; --faint:#5d6370; --line:#262a33;
+         --jaist-soft:#18233f; --tsurugi-soft:#3a2216; --red-soft:#3a1a1e; }
+}
+body.dir-toJaist  { --dir:var(--jaist);   --dir-2:var(--jaist-2);   --dir-soft:var(--jaist-soft); }
+body.dir-toTsurugi{ --dir:var(--tsurugi); --dir-2:var(--tsurugi-2); --dir-soft:var(--tsurugi-soft); }
 
-    /* Top Status Bar */
-    .status-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px; font-size: 13px; color: var(--text-sub); }
-    .badge { padding: 3px 8px; border-radius: 9999px; font-weight: 600; font-size: 12px; }
-    .badge-weekday { background: #e0e7ff; color: #3730a3; }
-    .badge-holiday { background: #fee2e2; color: #991b1b; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  padding:0 0 48px;transition:background .3s}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:260px;z-index:-1;
+  background:linear-gradient(180deg,var(--dir-soft),transparent);transition:background .3s}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 0;display:flex;flex-direction:column;gap:12px}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 
-    /* Weekly Holiday Notice Card */
-    .weekly-notice {
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      border: 1px solid var(--border);
-      background: white;
-    }
-    .weekly-notice.has-holiday {
-      background: var(--holiday-bg);
-      border-color: var(--holiday-border);
-      color: #991b1b;
-    }
-    .weekly-notice.no-holiday {
-      background: #f1f5f9;
-      color: #475569;
-    }
-    .notice-icon { font-size: 16px; flex-shrink: 0; }
-    .notice-text strong { color: var(--holiday-red); font-weight: 700; }
+/* header */
+.top{display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
+.top .date{font-size:13px;font-weight:600;color:var(--sub)}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.badge.wk{background:var(--card);color:var(--sub);border:1px solid var(--line)}
+.badge.hol{background:var(--red);color:#fff}
+.notice{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:var(--sub);padding:0 4px}
+.notice.hol{background:var(--red-soft);color:var(--red);padding:10px 12px;border-radius:14px;font-size:13px}
+.notice strong{font-weight:700}
 
-    /* Control Card */
-    .control-card { background: var(--card-bg); border-radius: 16px; padding: 14px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
-    .dir-toggle { display: grid; grid-template-columns: 1fr 1fr; background: #f1f5f9; padding: 3px; border-radius: 12px; margin-bottom: 12px; }
-    .dir-toggle button { border: none; padding: 10px; font-size: 14px; font-weight: 600; border-radius: 9px; cursor: pointer; color: var(--text-sub); background: transparent; transition: all 0.2s; }
-    .dir-toggle button.active { background: white; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+/* direction switch */
+.dirs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dirbtn{position:relative;text-align:left;padding:12px 14px 12px;border-radius:16px;background:var(--card);
+  border:2px solid var(--line);transition:all .2s;overflow:hidden}
+.dirbtn .k{padding-right:16px;font-size:10.5px;font-weight:800;letter-spacing:1.4px;color:var(--faint);text-transform:uppercase}
+.dirbtn .route{display:flex;align-items:center;gap:6px;margin-top:4px;font-weight:800;font-size:15px;white-space:nowrap}
+.dirbtn .route .ar{flex:1;height:2px;background:currentColor;opacity:.35;position:relative;min-width:12px}
+.dirbtn .route .ar::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid currentColor;border-right:0}
+.dirbtn .route .from{color:var(--sub);font-weight:600;font-size:13px}
+.dirbtn[data-dir=toJaist]   {--c:var(--jaist);  --c2:var(--jaist-2)}
+.dirbtn[data-dir=toTsurugi] {--c:var(--tsurugi);--c2:var(--tsurugi-2)}
+.dirbtn .route .to{color:var(--c)}
+.dirbtn.on{background:linear-gradient(135deg,var(--c),var(--c2));border-color:transparent;color:#fff;
+  box-shadow:0 10px 24px -10px var(--c)}
+.dirbtn.on .k,.dirbtn.on .route .from,.dirbtn.on .route .to{color:#fff}
+.dirbtn.on .k{opacity:.8}
+.dirbtn.on::after{content:"✓";position:absolute;top:9px;right:12px;font-size:13px;font-weight:900}
 
-    .station-select-group { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid var(--border); padding: 10px 14px; border-radius: 12px; }
-    .station-select-group label { font-size: 13px; font-weight: 600; color: var(--text-sub); }
-    .station-select-group select { border: none; background: transparent; font-size: 14px; font-weight: 600; color: var(--text); outline: none; text-align-last: right; max-width: 65%; }
+/* hero */
+.hero{border-radius:24px;padding:18px 20px 18px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(140deg,var(--dir) 0%,var(--dir-2) 100%);box-shadow:0 18px 40px -18px var(--dir);transition:background .3s}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;
+  background:rgba(255,255,255,.10)}
+.hero .ft{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.hero .ft .pt{min-width:0}
+.hero .ft .pt small{display:block;font-size:10px;font-weight:800;letter-spacing:1.5px;opacity:.75}
+.hero .ft .pt b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .ft .pt span{display:block;font-size:11px;opacity:.8}
+.hero .ft .pt.to{text-align:right;margin-left:auto}
+.hero .ft .mid{flex:1;height:2px;background:rgba(255,255,255,.5);position:relative;min-width:24px}
+.hero .ft .mid::after{content:"";position:absolute;right:-2px;top:-5px;border:6px solid transparent;border-left:9px solid #fff;border-right:0}
+.hero .cd{margin-top:16px;position:relative;z-index:1}
+.hero .cd .lbl{font-size:12px;font-weight:600;opacity:.85}
+.hero .cd .num{font-size:52px;font-weight:850;letter-spacing:-1.5px;line-height:1.05}
+.hero .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;position:relative;z-index:1}
+.chip{font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.2)}
+.chip.ghost{background:transparent;border:1px solid rgba(255,255,255,.4)}
+.hero .after{margin-top:12px;font-size:12px;opacity:.85;position:relative;z-index:1}
 
-    /* Next Departure Card */
-    .next-card { background: linear-gradient(135deg, #1e40af, #3b82f6); color: white; border-radius: 16px; padding: 22px 20px; box-shadow: 0 8px 20px -4px rgba(37,99,235,0.35); text-align: center; }
-    .next-card .label { font-size: 13px; opacity: 0.85; margin-bottom: 4px; }
-    .next-card .countdown { font-size: 40px; font-weight: 800; letter-spacing: -0.5px; }
-    .next-card .departure-time { font-size: 14px; margin-top: 6px; opacity: 0.95; font-weight: 500; }
+/* station picker */
+.card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line)}
+details.pick>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer}
+details.pick>summary::-webkit-details-marker{display:none}
+.pin{width:30px;height:30px;border-radius:10px;background:var(--dir-soft);color:var(--dir);display:grid;place-items:center;font-size:15px;flex-shrink:0}
+.pick .cur{flex:1;min-width:0}
+.pick .cur small{display:block;font-size:11px;color:var(--sub);font-weight:600}
+.pick .cur b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .chg{font-size:12px;font-weight:700;color:var(--dir);background:var(--dir-soft);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.pick[open] .chg{opacity:.6}
+.route-list{position:relative;padding:4px 10px 12px}
+.route-list::before{content:"";position:absolute;left:31px;top:24px;bottom:30px;width:4px;border-radius:2px;background:var(--dir);opacity:.25}
+.stop{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:12px;text-align:left;position:relative}
+.stop:hover{background:var(--bg)}
+.stop .dot{width:16px;height:16px;border-radius:50%;border:3px solid var(--dir);background:var(--card);flex-shrink:0;margin-left:4px;z-index:1}
+.stop .nm{flex:1;min-width:0}
+.stop .nm b{font-size:14px;font-weight:700}
+.stop .nm small{font-size:11px;color:var(--sub);margin-left:6px}
+.stop .nt{font-size:13px;font-weight:700;color:var(--sub)}
+.stop.sel{background:var(--dir-soft)}
+.stop.sel .dot{background:var(--dir);box-shadow:0 0 0 4px var(--dir-soft)}
+.stop.sel .nm b,.stop.sel .nt{color:var(--dir)}
+.stop.dest{cursor:default}
+.stop.dest:hover{background:none}
+.stop.dest .dot{border-radius:5px;background:var(--dir)}
+.stop.dest .nt{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--dir)}
 
-    /* Upcoming Departures List */
-    .section-title { font-size: 15px; font-weight: 700; color: var(--text); display: flex; justify-content: space-between; align-items: center; margin: 4px 2px; }
-    .schedule-card { background: var(--card-bg); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; }
-    .bus-item { border-bottom: 1px solid var(--border); padding: 14px 16px; }
-    .bus-item:last-child { border-bottom: none; }
-    
-    .bus-summary { display: flex; justify-content: space-between; align-items: center; }
-    .bus-time-main { font-size: 20px; font-weight: 700; color: var(--text); }
-    .bus-station-name { font-size: 12px; color: var(--text-sub); margin-left: 6px; font-weight: 500; }
-    .bus-tag { font-size: 12px; font-weight: 600; color: var(--primary); background: var(--primary-sub); padding: 4px 9px; border-radius: 6px; }
+/* departures */
+.sec{display:flex;flex-direction:column;gap:2px;padding:6px 4px 0}
+.sec h2{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.sec h2 em{font-style:normal;color:var(--dir)}
+.sec span{font-size:11.5px;color:var(--faint)}
+.list{overflow:hidden}
+details.trip{border-bottom:1px solid var(--line)}
+details.trip:last-child{border-bottom:none}
+details.trip>summary{list-style:none;display:grid;grid-template-columns:62px 1fr 44px auto;align-items:center;gap:10px;padding:14px 16px;cursor:pointer}
+details.trip>summary::-webkit-details-marker{display:none}
+.trip .dep{font-size:22px;font-weight:800;letter-spacing:-.5px}
+.trip .arr{font-size:15px;font-weight:700;color:var(--sub)}
+.trip .bar{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+.trip .bar i{display:block;width:100%;height:2px;background:var(--line);position:relative}
+.trip .bar i::before,.trip .bar i::after{content:"";position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.trip .bar i::before{left:0;background:var(--dir)}
+.trip .bar i::after{right:0}
+.trip .bar small{font-size:10.5px;color:var(--faint);font-weight:600}
+.trip .in{font-size:12px;font-weight:800;color:var(--dir);background:var(--dir-soft);padding:5px 9px;border-radius:999px;white-space:nowrap}
+.trip.next{background:linear-gradient(90deg,var(--dir-soft),transparent 70%)}
+.trip.next .dep{color:var(--dir)}
+.trip.next .in{background:var(--dir);color:#fff}
+.trip[open] .bar small::after{content:" ▴"}
+.trip:not([open]) .bar small::after{content:" ▾"}
+.stops{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 4px;padding:4px 14px 16px;text-align:center}
+.stops .s .j{font-size:11px;font-weight:700;line-height:1.2}
+.stops .s .e{font-size:9.5px;color:var(--faint);margin-bottom:2px}
+.stops .s .t{font-size:13px;font-weight:700}
+.stops .s.hl .j,.stops .s.hl .e,.stops .s.hl .t{color:var(--dir)}
+.stops .s.hl{background:var(--dir-soft);border-radius:10px;padding:3px 0}
+.empty{padding:36px 20px;text-align:center;color:var(--sub);font-size:14px}
 
-    /* Timeline Detail with English Station Names */
-    .timeline-detail { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 4px; font-size: 11px; }
-    .station-node { text-align: center; }
-    .station-node .jp-name { font-weight: 600; color: var(--text); line-height: 1.2; }
-    .station-node .en-name { color: var(--text-sub); font-size: 9.5px; margin-bottom: 3px; line-height: 1.1; }
-    .station-node .time { font-weight: 700; color: var(--text); font-size: 13px; }
-    .station-node.highlight .jp-name { color: var(--primary); }
-    .station-node.highlight .en-name { color: var(--primary); font-weight: 600; }
-    .station-node.highlight .time { color: var(--primary); font-size: 14px; }
-
-    .empty-state { padding: 36px 20px; text-align: center; color: var(--text-sub); font-size: 14px; }
-
-    /* Collapsible Full Timetable */
-    details { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; }
-    details summary { font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text); outline: none; }
-    .full-table-wrapper { overflow-x: auto; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; text-align: center; }
-    th, td { padding: 8px 6px; border: 1px solid #f1f5f9; }
-    th { background: #f8fafc; color: var(--text-sub); font-weight: 600; }
-    th .th-jp { font-size: 11px; color: var(--text); font-weight: 700; }
-    th .th-en { font-size: 9px; color: var(--text-sub); font-weight: 500; }
-  </style>
+/* full timetable */
+details.full{padding:0}
+details.full>summary{list-style:none;padding:14px 16px;font-size:14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between}
+details.full>summary::-webkit-details-marker{display:none}
+details.full>summary::after{content:"▾";color:var(--faint)}
+details.full[open]>summary::after{content:"▴"}
+.tw{overflow-x:auto;padding:0 10px 12px}
+table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap;text-align:center}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--card);color:var(--sub);font-weight:600;vertical-align:bottom}
+th .j{font-size:11px;color:var(--text);font-weight:700}
+th .e{font-size:9px}
+td.pick{font-weight:800;color:var(--dir);background:var(--dir-soft)}
+tr.past td{color:var(--faint)}
+tr.past td.pick{color:var(--faint);background:transparent}
+</style>
 </head>
-<body>
-
-<div class="container">
-  <!-- Top Status -->
-  <div class="status-bar">
-    <span id="currentDateStr">--</span>
-    <span id="dayTypeBadge" class="badge">--</span>
+<body class="dir-toJaist">
+<div class="wrap">
+  <div class="top">
+    <span class="date" id="currentDateStr">--</span>
+    <span id="dayTypeBadge" class="badge wk">--</span>
   </div>
+  <div id="weeklyNotice" class="notice"><span id="noticeIcon">📅</span><span id="noticeText">Checking holidays for this week...</span></div>
 
-  <!-- Weekly Notice -->
-  <div id="weeklyNotice" class="weekly-notice no-holiday">
-    <span class="notice-icon" id="noticeIcon">📅</span>
-    <span class="notice-text" id="noticeText">Checking holidays for this week...</span>
-  </div>
+  <div class="dirs" id="dirs"></div>
 
-  <!-- Controls -->
-  <div class="control-card">
-    <div class="dir-toggle">
-      <button id="btnToJaist" class="active" onclick="switchDirection('toJaist')">To JAIST</button>
-      <button id="btnToTsurugi" onclick="switchDirection('toTsurugi')">To 鶴来駅 (Tsurugi)</button>
-    </div>
-    
-    <div class="station-select-group">
-      <label for="stationSelect">Departure Station</label>
-      <select id="stationSelect" onchange="onStationChange()">
-        <!-- Dynamic options -->
-      </select>
-    </div>
-  </div>
+  <div class="hero" id="hero"></div>
 
-  <!-- Countdown Card -->
-  <div class="next-card">
-    <div class="label" id="nextCardLabel">Next bus arriving in</div>
-    <div class="countdown" id="countdown">--:--</div>
-    <div class="departure-time" id="departureInfo">Searching...</div>
-  </div>
+  <details class="pick card" id="pickBox">
+    <summary>
+      <span class="pin">📍</span>
+      <span class="cur"><small>Departure Station</small><b id="curStation">--</b></span>
+      <span class="chg">Change ▾</span>
+    </summary>
+    <div class="route-list" id="routeList"></div>
+  </details>
 
-  <!-- Upcoming List -->
-  <div class="section-title">
-    <span>Remaining Departures</span>
-    <span style="font-size: 12px; font-weight: normal; color: var(--text-sub);">Past departures hidden</span>
-  </div>
-  <div class="schedule-card" id="upcomingList">
-    <!-- Dynamic cards -->
-  </div>
+  <div class="sec"><h2 id="secTitle">Remaining Departures</h2><span>Past departures hidden · tap for all stops</span></div>
+  <div class="list card" id="upcomingList"></div>
 
-  <!-- Full Timetable Drawer -->
-  <details>
+  <details class="full card">
     <summary>View Full Timetable for Today</summary>
-    <div class="full-table-wrapper">
-      <table id="fullTimetable">
-        <!-- Dynamic table -->
-      </table>
-    </div>
+    <div class="tw"><table id="fullTimetable"></table></div>
   </details>
 </div>
 
@@ -315,220 +342,181 @@ const BUS_DATA = {
 };
 
 let currentDir = "toJaist";
-let selectedStationIndex = 0;
+let stationByDir = { toJaist: 0, toTsurugi: 0 };
+try {
+  const saved = JSON.parse(localStorage.getItem("jaistShuttle") || "{}");
+  if (saved.dir && BUS_DATA[saved.dir]) currentDir = saved.dir;
+  if (saved.st) stationByDir = Object.assign(stationByDir, saved.st);
+} catch (e) {}
+function persist() {
+  try { localStorage.setItem("jaistShuttle", JSON.stringify({ dir: currentDir, st: stationByDir })); } catch (e) {}
+}
 
 function toMinutes(timeStr) {
   if (!timeStr || timeStr === "―" || timeStr === "-") return -1;
   const [h, m] = timeStr.trim().split(":").map(Number);
   return h * 60 + m;
 }
-
 function formatDateKey(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const date = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${date}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-
 function isHolidayDay(dateObj) {
   const day = dateObj.getDay();
   if (day === 0 || day === 6) return true;
   return !!JAPAN_HOLIDAYS_MAP[formatDateKey(dateObj)];
 }
-
 function getWeekdayHolidaysOfCurrentWeek(now) {
   const currentDay = now.getDay();
   const distanceToMonday = currentDay === 0 ? -6 : 1 - currentDay;
   const monday = new Date(now);
   monday.setDate(now.getDate() + distanceToMonday);
-
   const dayNamesEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const list = [];
-
   for (let i = 0; i < 5; i++) {
-    const targetDate = new Date(monday);
-    targetDate.setDate(monday.getDate() + i);
-    const key = formatDateKey(targetDate);
-    const holidayName = JAPAN_HOLIDAYS_MAP[key];
-    if (holidayName) {
-      list.push({
-        dayName: dayNamesEn[targetDate.getDay()],
-        dateStr: `${targetDate.getMonth() + 1}/${targetDate.getDate()}`,
-        name: holidayName
-      });
-    }
+    const t = new Date(monday);
+    t.setDate(monday.getDate() + i);
+    const name = JAPAN_HOLIDAYS_MAP[formatDateKey(t)];
+    if (name) list.push({ dayName: dayNamesEn[t.getDay()], dateStr: `${t.getMonth() + 1}/${t.getDate()}`, name });
   }
   return list;
 }
+function fmtDiff(diff) {
+  if (diff === 0) return "Departing Now";
+  const h = Math.floor(diff / 60), m = diff % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m} min`;
+}
 
 function updateWeeklyNotice(now) {
-  const noticeBox = document.getElementById("weeklyNotice");
-  const noticeIcon = document.getElementById("noticeIcon");
-  const noticeText = document.getElementById("noticeText");
-
-  const weekdayHolidays = getWeekdayHolidaysOfCurrentWeek(now);
-
-  if (weekdayHolidays.length === 0) {
-    noticeBox.className = "weekly-notice no-holiday";
-    noticeIcon.textContent = "ℹ️";
-    noticeText.innerHTML = "No holidays this Mon–Fri. All operating on <strong>Weekday Schedule</strong>.";
+  const box = document.getElementById("weeklyNotice");
+  const list = getWeekdayHolidaysOfCurrentWeek(now);
+  if (list.length === 0) {
+    box.className = "notice";
+    document.getElementById("noticeIcon").textContent = "ℹ️";
+    document.getElementById("noticeText").innerHTML = "No holidays this Mon–Fri. All operating on <strong>Weekday Schedule</strong>.";
   } else {
-    noticeBox.className = "weekly-notice has-holiday";
-    noticeIcon.textContent = "🚩";
-    const details = weekdayHolidays
-      .map(item => `<strong>${item.dayName} (${item.dateStr} ${item.name})</strong>`)
-      .join(", ");
-    noticeText.innerHTML = `Notice: Holiday this week: ${details}. Operating on <strong>Weekend/Holiday Schedule</strong>!`;
+    box.className = "notice hol";
+    document.getElementById("noticeIcon").textContent = "🚩";
+    const details = list.map(i => `<strong>${i.dayName} (${i.dateStr} ${i.name})</strong>`).join(", ");
+    document.getElementById("noticeText").innerHTML = `Notice: Holiday this week: ${details}. Operating on <strong>Weekend/Holiday Schedule</strong>!`;
   }
 }
 
-function updateStationsDropdown() {
-  const select = document.getElementById("stationSelect");
-  select.innerHTML = "";
-  const stations = BUS_DATA[currentDir].stations;
-  
-  stations.slice(0, -1).forEach((st, idx) => {
-    const opt = document.createElement("option");
-    opt.value = idx;
-    opt.textContent = `${st.jp} (${st.en})`;
-    select.appendChild(opt);
-  });
-
-  selectedStationIndex = 0;
-  select.value = 0;
+function renderDirs() {
+  const el = document.getElementById("dirs");
+  el.innerHTML = ["toJaist", "toTsurugi"].map(dir => {
+    const st = BUS_DATA[dir].stations;
+    const from = st[0], to = st[st.length - 1];
+    const label = dir === "toJaist" ? "🎓 To JAIST" : "🚉 To 鶴来駅";
+    return `<button class="dirbtn ${dir === currentDir ? "on" : ""}" data-dir="${dir}" onclick="switchDirection('${dir}')">
+      <div class="k">${label}</div>
+      <div class="route"><span class="from">${from.jp}</span><span class="ar"></span><span class="to">${to.jp}</span></div>
+    </button>`;
+  }).join("");
 }
 
 function switchDirection(dir) {
+  if (dir === currentDir) return;
   currentDir = dir;
-  document.getElementById("btnToJaist").classList.toggle("active", dir === "toJaist");
-  document.getElementById("btnToTsurugi").classList.toggle("active", dir === "toTsurugi");
-  updateStationsDropdown();
+  persist();
   renderApp();
 }
-
-function onStationChange() {
-  selectedStationIndex = parseInt(document.getElementById("stationSelect").value, 10);
+function selectStation(idx) {
+  stationByDir[currentDir] = idx;
+  persist();
+  document.getElementById("pickBox").open = false;
   renderApp();
 }
 
 function renderApp() {
   const now = new Date();
   const isHoliday = isHolidayDay(now);
-  const todayKey = formatDateKey(now);
-  const holidayNameToday = JAPAN_HOLIDAYS_MAP[todayKey];
-  
-  updateWeeklyNotice(now);
-
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
+  const holidayNameToday = JAPAN_HOLIDAYS_MAP[formatDateKey(now)];
   const weekDaysEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  document.getElementById("currentDateStr").textContent = `${y}/${m}/${d} (${weekDaysEn[now.getDay()]})`;
+  const sel = stationByDir[currentDir] || 0;
 
-  const badgeEl = document.getElementById("dayTypeBadge");
-  if (holidayNameToday) {
-    badgeEl.textContent = `祝日 · ${holidayNameToday}`;
-  } else {
-    badgeEl.textContent = isHoliday ? "Weekend Schedule" : "Weekday Schedule";
-  }
-  badgeEl.className = `badge ${isHoliday ? "badge-holiday" : "badge-weekday"}`;
+  document.body.className = `dir-${currentDir}`;
+  document.querySelector('meta[name=theme-color]').setAttribute("content", currentDir === "toJaist" ? "#2457ff" : "#ef5a12");
 
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  document.getElementById("currentDateStr").textContent =
+    `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} (${weekDaysEn[now.getDay()]})`;
+  const badge = document.getElementById("dayTypeBadge");
+  badge.textContent = holidayNameToday ? `祝日 · ${holidayNameToday}` : (isHoliday ? "Weekend Schedule" : "Weekday Schedule");
+  badge.className = `badge ${isHoliday ? "hol" : "wk"}`;
+  updateWeeklyNotice(now);
+  renderDirs();
+
+  const cur = now.getHours() * 60 + now.getMinutes();
   const timetable = isHoliday ? BUS_DATA[currentDir].holiday : BUS_DATA[currentDir].weekday;
   const stations = BUS_DATA[currentDir].stations;
-  const currentStation = stations[selectedStationIndex];
+  const origin = stations[sel], dest = stations[stations.length - 1];
+  const upcoming = timetable.filter(r => toMinutes(r[sel]) >= cur);
 
-  const upcomingRows = timetable.filter(row => {
-    const t = row[selectedStationIndex];
-    const mins = toMinutes(t);
-    return mins >= currentMinutes;
-  });
-
-  const countdownEl = document.getElementById("countdown");
-  const depInfoEl = document.getElementById("departureInfo");
-  const nextLabelEl = document.getElementById("nextCardLabel");
-
-  nextLabelEl.textContent = `From 【${currentStation.jp} (${currentStation.en})】 in`;
-
-  if (upcomingRows.length === 0) {
-    countdownEl.textContent = "Service Ended";
-    depInfoEl.textContent = "No more buses today. Please check tomorrow's schedule.";
+  // Hero
+  const hero = document.getElementById("hero");
+  let heroBody;
+  if (upcoming.length === 0) {
+    heroBody = `<div class="cd"><div class="lbl">Next bus</div><div class="num">Service Ended</div></div>
+      <div class="after">No more buses today. Please check tomorrow's schedule.</div>`;
   } else {
-    const nextRow = upcomingRows[0];
-    const nextTimeStr = nextRow[selectedStationIndex];
-    const diff = toMinutes(nextTimeStr) - currentMinutes;
+    const r = upcoming[0], dep = r[sel], arr = r[r.length - 1];
+    const ride = toMinutes(arr) - toMinutes(dep);
+    const then = upcoming.slice(1, 4).map(x => x[sel]).join(" · ");
+    heroBody = `<div class="cd"><div class="lbl">Next bus departs in</div><div class="num">${fmtDiff(toMinutes(dep) - cur)}</div></div>
+      <div class="meta"><span class="chip">Departure ${dep}</span><span class="chip ghost">Arrival ~${arr}</span><span class="chip ghost">${ride} min ride</span></div>
+      ${then ? `<div class="after">Then ${then}</div>` : ""}`;
+  }
+  hero.innerHTML = `<div class="ft">
+      <div class="pt"><small>FROM</small><b>${origin.jp}</b><span>${origin.en}</span></div>
+      <div class="mid"></div>
+      <div class="pt to"><small>TO</small><b>${dest.jp}</b><span>${dest.en}</span></div>
+    </div>${heroBody}`;
 
-    if (diff === 0) {
-      countdownEl.textContent = "Departing Now";
-    } else {
-      const h = Math.floor(diff / 60);
-      const mins = diff % 60;
-      countdownEl.textContent = h > 0 ? `${h}h ${mins}m` : `${mins} min`;
+  // Station picker (route line)
+  document.getElementById("curStation").textContent = `${origin.jp} (${origin.en})`;
+  document.getElementById("routeList").innerHTML = stations.map((st, i) => {
+    if (i === stations.length - 1) {
+      return `<div class="stop dest"><span class="dot"></span><span class="nm"><b>${st.jp}</b><small>${st.en}</small></span><span class="nt">DESTINATION</span></div>`;
     }
-    depInfoEl.textContent = `Departure: ${nextTimeStr} (Arrival: ~${nextRow[nextRow.length - 1]})`;
-  }
-
-  const listEl = document.getElementById("upcomingList");
-  listEl.innerHTML = "";
-
-  if (upcomingRows.length === 0) {
-    listEl.innerHTML = `<div class="empty-state">All scheduled buses for today have departed.</div>`;
-  } else {
-    upcomingRows.forEach(row => {
-      const depTime = row[selectedStationIndex];
-      const diff = toMinutes(depTime) - currentMinutes;
-      const item = document.createElement("div");
-      item.className = "bus-item";
-
-      let detailNodes = "";
-      stations.forEach((st, sIdx) => {
-        const isHighlight = sIdx === selectedStationIndex;
-        detailNodes += `
-          <div class="station-node ${isHighlight ? 'highlight' : ''}">
-            <div class="jp-name">${st.jp}</div>
-            <div class="en-name">${st.en}</div>
-            <div class="time">${row[sIdx] || '-'}</div>
-          </div>
-        `;
-      });
-
-      item.innerHTML = `
-        <div class="bus-summary">
-          <div>
-            <span class="bus-time-main">${depTime}</span>
-            <span class="bus-station-name">Depart (${currentStation.en})</span>
-          </div>
-          <span class="bus-tag">${diff === 0 ? "Departing" : `in ${diff} min`}</span>
-        </div>
-        <div class="timeline-detail">
-          ${detailNodes}
-        </div>
-      `;
-      listEl.appendChild(item);
-    });
-  }
-
-  const fullTable = document.getElementById("fullTimetable");
-  let tableHeader = "<tr>" + stations.map(s => `
-    <th>
-      <div class="th-jp">${s.jp}</div>
-      <div class="th-en">${s.en}</div>
-    </th>
-  `).join("") + "</tr>";
-
-  let tableRows = timetable.map(row => {
-    return "<tr>" + row.map((cell, idx) => {
-      const isPick = idx === selectedStationIndex;
-      return `<td style="${isPick ? 'font-weight:bold;color:var(--primary);background:#eff6ff;' : ''}">${cell}</td>`;
-    }).join("") + "</tr>";
+    const nr = timetable.find(r => toMinutes(r[i]) >= cur);
+    return `<button class="stop ${i === sel ? "sel" : ""}" onclick="selectStation(${i})">
+      <span class="dot"></span><span class="nm"><b>${st.jp}</b><small>${st.en}</small></span>
+      <span class="nt">${nr ? "next " + nr[i] : "—"}</span></button>`;
   }).join("");
-  fullTable.innerHTML = tableHeader + tableRows;
+
+  // Upcoming list (keep expanded rows open across refreshes)
+  document.getElementById("secTitle").innerHTML = `Remaining Departures <em>→ ${dest.jp}</em>`;
+  const listEl = document.getElementById("upcomingList");
+  const openKeys = new Set([...listEl.querySelectorAll("details[open]")].map(d => d.dataset.key));
+  if (upcoming.length === 0) {
+    listEl.innerHTML = `<div class="empty">All scheduled buses for today have departed.</div>`;
+  } else {
+    listEl.innerHTML = upcoming.map((r, idx) => {
+      const dep = r[sel], arr = r[r.length - 1];
+      const diff = toMinutes(dep) - cur;
+      const key = `${currentDir}-${sel}-${dep}`;
+      const stops = stations.map((st, i) => `<div class="s ${i === sel ? "hl" : ""}">
+          <div class="j">${st.jp}</div><div class="e">${st.en}</div><div class="t">${r[i] || "-"}</div></div>`).join("");
+      return `<details class="trip ${idx === 0 ? "next" : ""}" data-key="${key}" ${openKeys.has(key) ? "open" : ""}>
+        <summary>
+          <span class="dep">${dep}</span>
+          <span class="bar"><i></i><small>${toMinutes(arr) - toMinutes(dep)} min</small></span>
+          <span class="arr">${arr}</span>
+          <span class="in">${diff === 0 ? "Departing" : `in ${diff} min`}</span>
+        </summary>
+        <div class="stops">${stops}</div>
+      </details>`;
+    }).join("");
+  }
+
+  // Full timetable
+  const head = "<tr>" + stations.map(s => `<th><div class="j">${s.jp}</div><div class="e">${s.en}</div></th>`).join("") + "</tr>";
+  const rows = timetable.map(r => `<tr class="${toMinutes(r[sel]) < cur ? "past" : ""}">` +
+    r.map((c, i) => `<td class="${i === sel ? "pick" : ""}">${c}</td>`).join("") + "</tr>").join("");
+  document.getElementById("fullTimetable").innerHTML = head + rows;
 }
 
-updateStationsDropdown();
 renderApp();
 setInterval(renderApp, 15000);
 </script>
-
 </body>
 </html>
